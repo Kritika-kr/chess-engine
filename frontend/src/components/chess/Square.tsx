@@ -1,95 +1,154 @@
+"use client";
+
+import { SquareData } from "@/types/chess";
+
 import Piece from "./Piece";
-import { SquareData } from "../../types/chess";
 
 interface SquareProps {
   square: SquareData;
+
+  row: number;
+
+  col: number;
+
+  isSelected: boolean;
+
+  isPossibleMove: boolean;
+
+  isLastMoveFrom?: boolean;
+
+  isLastMoveTo?: boolean;
+
+  isCheckedKing?: boolean;
+
+  onClick: () => void;
 }
 
-const files = [
-  "a",
-  "b",
-  "c",
-  "d",
-  "e",
-  "f",
-  "g",
-  "h",
-];
+const Square = ({
+  square,
 
-const Square = ({ square }: SquareProps) => {
+  row,
+
+  col,
+
+  isSelected,
+
+  isPossibleMove,
+
+  isLastMoveFrom,
+
+  isLastMoveTo,
+
+  isCheckedKing,
+
+  onClick,
+}: SquareProps) => {
+  /*
+    =========================
+    BASE COLORS
+    =========================
+  */
+
   const isDark =
-    (square.row + square.col) % 2 === 1;
+    (row + col) % 2 === 1;
+
+  let backgroundColor =
+    isDark
+      ? "bg-[#769656]"
+      : "bg-[#eeeed2]";
+
+  /*
+    =========================
+    SELECTED SQUARE
+    =========================
+  */
+
+  if (isSelected) {
+    backgroundColor =
+      "bg-yellow-500";
+  }
+
+  /*
+    =========================
+    LAST MOVE
+    =========================
+  */
+
+  if (
+    isLastMoveFrom ||
+    isLastMoveTo
+  ) {
+    backgroundColor =
+      "bg-yellow-300";
+  }
+
+  /*
+    =========================
+    CHECKED KING
+    =========================
+  */
+
+  if (isCheckedKing) {
+    backgroundColor =
+      "bg-red-500";
+  }
 
   return (
-    <div
+    <button
+      onClick={onClick}
       className={`
         relative
-        aspect-square
-
+        w-[70px]
+        h-[70px]
+        sm:w-[80px]
+        sm:h-[80px]
+        md:w-[90px]
+        md:h-[90px]
+        lg:w-[96px]
+        lg:h-[96px]
         flex
         items-center
         justify-center
-
+        ${backgroundColor}
         transition-all
-        duration-150
-
-        hover:brightness-110
-
-        ${
-          isDark
-            ? "bg-[#769656]"
-            : "bg-[#eeeed2]"
-        }
       `}
     >
-      {/* Piece */}
+      {/* PIECE */}
+
       {square.piece && (
         <Piece piece={square.piece} />
       )}
 
-      {/* File letters */}
-      {square.row === 7 && (
-        <span
-          className={`
-            absolute
-            bottom-1
-            right-1
+      {/* LEGAL MOVE DOT */}
 
-            text-[12px]
-            font-bold
+      {isPossibleMove &&
+        !square.piece && (
+          <div
+            className="
+              absolute
+              w-4
+              h-4
+              rounded-full
+              bg-black/40
+            "
+          />
+        )}
 
-            ${
-              isDark
-                ? "text-[#eeeed2]"
-                : "text-[#769656]"
-            }
-          `}
-        >
-          {files[square.col]}
-        </span>
-      )}
+      {/* CAPTURE RING */}
 
-      {/* Rank numbers */}
-      {square.col === 0 && (
-        <span
-          className={`
-            absolute
-            top-1
-            left-1
-            text-[12px]
-            font-bold
-
-            ${
-              isDark
-                ? "text-[#eeeed2]"
-                : "text-[#769656]"
-            }
-          `}
-        >
-          {8 - square.row}
-        </span>
-      )}
-    </div>
+      {isPossibleMove &&
+        square.piece && (
+          <div
+            className="
+              absolute
+              inset-1
+              border-4
+              border-red-500
+              rounded-full
+            "
+          />
+        )}
+    </button>
   );
 };
 

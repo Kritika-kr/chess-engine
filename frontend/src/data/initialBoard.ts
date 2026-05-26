@@ -1,6 +1,13 @@
-import { SquareData } from "../types/chess";
+import {
+  PieceType,
+  PieceColor,
+  SquareData,
+} from "../types/chess";
 
-const createPiece = (type: any, color: any) => ({
+const createPiece = (
+  type: PieceType,
+  color: PieceColor
+) => ({
   type,
   color,
 });

@@ -2,20 +2,16 @@ import ChessBoard from "./components/chess/ChessBoard";
 
 function App() {
   return (
-    <div
-      className="
-        min-h-screen
-        w-full
+    <div className="
+      min-h-screen
+      bg-[#1e1e1e]
 
-        bg-[#111111]
+      flex
+      items-center
+      justify-center
 
-        flex
-        items-center
-        justify-center
-
-        p-4
-      "
-    >
+      p-4
+    ">
       <ChessBoard />
     </div>
   );

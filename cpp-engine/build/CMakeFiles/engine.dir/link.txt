@@ -1,0 +1,1 @@
+C:\Users\Kritika\Desktop\emsdk\upstream\emscripten\em++.bat --bind -sEXPORT_ES6=1 -sMODULARIZE=1 -sENVIRONMENT=web,worker -sALLOW_MEMORY_GROWTH=1 "-sEXPORTED_RUNTIME_METHODS=['ccall','cwrap']" -o C:/Users/Kritika/Desktop/gitHub/browser-chess/cpp-engine/../frontend/public/wasm/engine.js @CMakeFiles\engine.dir\objects1.rsp -o engine.js
