@@ -84,6 +84,12 @@ export const generateMoves = (
         piece
       );
 
+    /*
+      =========================
+      QUEEN
+      =========================
+    */
+
     case "queen":
       return generateQueenMoves(
         board,

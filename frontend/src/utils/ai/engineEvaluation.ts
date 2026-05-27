@@ -1,4 +1,4 @@
-
+// src/utils/ai/engineEvaluation.ts
 
 import { SquareData } from "@/types/chess";
 
@@ -32,12 +32,11 @@ export const evaluateBoard = (
       const pieceValue =
         pieceValues[piece.type];
 
-      // MATERIAL
-      if (piece.color === "black") {
-        score += pieceValue;
-      } else {
-        score -= pieceValue;
-      }
+if (piece.color === "black") {
+  score += pieceValue;
+} else {
+  score -= pieceValue;
+}
 
       // CENTER CONTROL
       const square =
@@ -45,11 +44,11 @@ export const evaluateBoard = (
         (8 - row);
 
       if (centerSquares.includes(square)) {
-        if (piece.color === "white") {
-  score += pieceValue;
-} else {
-  score -= pieceValue;
-}
+        if (piece.color === "black") {
+          score += 20;
+        } else {
+          score -= 20;
+        }
       }
 
       // PIECE ACTIVITY

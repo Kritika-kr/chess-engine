@@ -1,6 +1,7 @@
 "use client";
 
 import { ChessPiece } from "@/types/chess";
+import { getPieceSymbol } from "@/utils/pieceSymbols";
 
 interface PieceProps {
   piece: ChessPiece;
@@ -9,74 +10,29 @@ interface PieceProps {
 export default function Piece({
   piece,
 }: PieceProps) {
-  /*
-    =========================
-    PIECE CODE MAP
-    =========================
-  */
-
-  const pieceCodeMap: Record<
-    string,
-    string
-  > = {
-    pawn: "p",
-
-    rook: "r",
-
-    knight: "n",
-
-    bishop: "b",
-
-    queen: "q",
-
-    king: "k",
-  };
-
-  /*
-    =========================
-    COLOR PREFIX
-    =========================
-  */
-
-  const colorPrefix =
-    piece.color === "white"
-      ? "w"
-      : "b";
-
-  /*
-    =========================
-    IMAGE PATH
-    =========================
-  */
-
-  const pieceImage =
-    `/pieces/${colorPrefix}${pieceCodeMap[piece.type]}.svg`;
-
   return (
     <div
       className="
-        w-full
-        h-full
         flex
+        h-full
+        w-full
         items-center
         justify-center
         pointer-events-none
         select-none
       "
     >
-      <img
-        src={pieceImage}
-        alt={`${piece.color} ${piece.type}`}
-        draggable={false}
+      <span
+        aria-label={`${piece.color} ${piece.type}`}
         className="
-          w-[85%]
-          h-[85%]
-          object-contain
+          text-[85%]
+          leading-none
           transition-transform
           duration-150
-          hover:scale-105
         "
-      />
+      >
+        {getPieceSymbol(piece)}
+      </span>
     </div>
   );
 }

@@ -74,7 +74,8 @@ export const generateLegalMoves = (
     {
       from: position,
       to: move,
-    }
+    },
+    enPassantTarget
   );
 
       const kingInCheck =

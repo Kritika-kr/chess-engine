@@ -1,6 +1,6 @@
 import {
-  Position,
   SquareData,
+  Position,
   ChessPiece,
 } from "@/types/chess";
 
@@ -16,9 +16,7 @@ export const getEnPassantTarget = (
   to: Position
 ): Position | null => {
   /*
-    =========================
     ONLY PAWNS
-    =========================
   */
 
   if (piece.type !== "pawn") {
@@ -26,71 +24,25 @@ export const getEnPassantTarget = (
   }
 
   /*
-    =========================
-    DOUBLE MOVE CHECK
-    =========================
+    TWO-SQUARE MOVE
   */
 
   const movedTwoSquares =
-    Math.abs(to.row - from.row) === 2;
+    Math.abs(to.row - from.row) ===
+    2;
 
   if (!movedTwoSquares) {
     return null;
   }
 
   /*
-    =========================
     TARGET SQUARE
-    =========================
   */
 
   return {
     row: (from.row + to.row) / 2,
     col: from.col,
   };
-};
-
-/*
-  =========================
-  VALIDATE EN PASSANT
-  =========================
-*/
-
-export const canEnPassant = (
-  piece: ChessPiece,
-  to: Position,
-  enPassantTarget: Position | null
-): boolean => {
-  /*
-    =========================
-    ONLY PAWNS
-    =========================
-  */
-
-  if (piece.type !== "pawn") {
-    return false;
-  }
-
-  /*
-    =========================
-    TARGET EXISTS
-    =========================
-  */
-
-  if (!enPassantTarget) {
-    return false;
-  }
-
-  /*
-    =========================
-    TARGET MATCH
-    =========================
-  */
-
-  return (
-    to.row === enPassantTarget.row &&
-    to.col === enPassantTarget.col
-  );
 };
 
 /*
@@ -103,55 +55,59 @@ export const performEnPassant = (
   board: SquareData[][],
   from: Position,
   to: Position,
-  movingPiece: ChessPiece,
+  piece: ChessPiece,
   enPassantTarget: Position | null
 ): {
   wasEnPassant: boolean;
 } => {
   /*
-    =========================
-    VALIDATE EN PASSANT
-    =========================
+    ONLY PAWNS
   */
 
-  const isEnPassant =
-    canEnPassant(
-      movingPiece,
-      to,
-      enPassantTarget
-    );
-
-  if (!isEnPassant) {
+  if (piece.type !== "pawn") {
     return {
       wasEnPassant: false,
     };
   }
 
   /*
-    =========================
-    MOVE PAWN
-    =========================
+    TARGET REQUIRED
   */
 
-  board[to.row][to.col].piece =
-    movingPiece;
-
-  board[from.row][from.col].piece =
-    null;
+  if (!enPassantTarget) {
+    return {
+      wasEnPassant: false,
+    };
+  }
 
   /*
-    =========================
-    REMOVE CAPTURED PAWN
-    =========================
+    MATCH TARGET
   */
 
-  const captureRow =
-    movingPiece.color === "white"
+  const matchesTarget =
+    to.row ===
+      enPassantTarget.row &&
+    to.col ===
+      enPassantTarget.col;
+
+  if (!matchesTarget) {
+    return {
+      wasEnPassant: false,
+    };
+  }
+
+  /*
+    REMOVE CAPTURED PAWN
+  */
+
+  const capturedPawnRow =
+    piece.color === "white"
       ? to.row + 1
       : to.row - 1;
 
-  board[captureRow][to.col].piece =
-    null;
+  board[capturedPawnRow][
+    to.col
+  ].piece = null;
 
   return {
     wasEnPassant: true,

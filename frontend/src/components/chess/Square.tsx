@@ -98,17 +98,12 @@ const Square = ({
       onClick={onClick}
       className={`
         relative
-        w-[70px]
-        h-[70px]
-        sm:w-[80px]
-        sm:h-[80px]
-        md:w-[90px]
-        md:h-[90px]
-        lg:w-[96px]
-        lg:h-[96px]
-        flex
-        items-center
-        justify-center
+        grid
+        h-full
+        w-full
+        min-w-0
+        place-items-center
+        overflow-hidden
         ${backgroundColor}
         transition-all
       `}

@@ -4,9 +4,7 @@ import {
   PieceColor,
 } from "@/types/chess";
 
-import { CastlingRights } from "@/types/game";
-
-import { generateMoves } from "./moveGenerator";
+import { isWithinBoard } from "./chessHelpers";
 
 /*
   =========================
@@ -16,9 +14,7 @@ import { generateMoves } from "./moveGenerator";
 
 export const generateAttackMap = (
   board: SquareData[][],
-  attackingColor: PieceColor,
-  castlingRights?: CastlingRights,
-  enPassantTarget?: Position | null
+  attackingColor: PieceColor
 ): Position[] => {
   const attackedSquares: Position[] =
     [];
@@ -65,28 +61,115 @@ export const generateAttackMap = (
         continue;
       }
 
-      /*
-        =========================
-        GENERATE ATTACKS
-        =========================
-      */
+      const piece = square.piece;
 
-      const moves =
-        generateMoves(
-          board,
-          row,
-          col,
-          square.piece,
-          castlingRights || {
-            whiteKingSide: false,
-            whiteQueenSide: false,
-            blackKingSide: false,
-            blackQueenSide: false,
-          },
-          enPassantTarget || null
-        );
+      if (piece.type === "pawn") {
+        const direction =
+          piece.color === "white" ? -1 : 1;
 
-      attackedSquares.push(...moves);
+        for (const targetCol of [
+          col - 1,
+          col + 1,
+        ]) {
+          const targetRow =
+            row + direction;
+
+          if (
+            isWithinBoard(
+              targetRow,
+              targetCol
+            )
+          ) {
+            attackedSquares.push({
+              row: targetRow,
+              col: targetCol,
+            });
+          }
+        }
+
+        continue;
+      }
+
+      const directions =
+        piece.type === "knight"
+          ? [
+              [-2, -1],
+              [-2, 1],
+              [-1, -2],
+              [-1, 2],
+              [1, -2],
+              [1, 2],
+              [2, -1],
+              [2, 1],
+            ]
+          : piece.type === "king"
+            ? [
+                [-1, -1],
+                [-1, 0],
+                [-1, 1],
+                [0, -1],
+                [0, 1],
+                [1, -1],
+                [1, 0],
+                [1, 1],
+              ]
+            : piece.type === "bishop"
+              ? [
+                  [-1, -1],
+                  [-1, 1],
+                  [1, -1],
+                  [1, 1],
+                ]
+              : piece.type === "rook"
+                ? [
+                    [-1, 0],
+                    [1, 0],
+                    [0, -1],
+                    [0, 1],
+                  ]
+                : [
+                    [-1, -1],
+                    [-1, 0],
+                    [-1, 1],
+                    [0, -1],
+                    [0, 1],
+                    [1, -1],
+                    [1, 0],
+                    [1, 1],
+                  ];
+
+      for (const [
+        rowDirection,
+        colDirection,
+      ] of directions) {
+        let targetRow =
+          row + rowDirection;
+        let targetCol =
+          col + colDirection;
+
+        while (
+          isWithinBoard(
+            targetRow,
+            targetCol
+          )
+        ) {
+          attackedSquares.push({
+            row: targetRow,
+            col: targetCol,
+          });
+
+          if (
+            piece.type === "knight" ||
+            piece.type === "king" ||
+            board[targetRow][targetCol].piece
+          ) {
+            break;
+          }
+
+          targetRow += rowDirection;
+          targetCol += colDirection;
+        }
+      }
     }
   }
 

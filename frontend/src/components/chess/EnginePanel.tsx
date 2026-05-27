@@ -1,6 +1,6 @@
 // src/components/chess/EnginePanel.tsx
 
-type EnginePanelProps = {
+type Props = {
   evaluation: number;
   bestMove: string;
   depth: number;
@@ -12,7 +12,7 @@ const EnginePanel = ({
   bestMove,
   depth,
   thinking,
-}: EnginePanelProps) => {
+}: Props) => {
   return (
     <div
       className="
@@ -36,7 +36,6 @@ const EnginePanel = ({
       </h2>
 
       <div className="space-y-5">
-        {/* EVALUATION */}
         <div>
           <p className="text-gray-400">
             Evaluation
@@ -53,34 +52,7 @@ const EnginePanel = ({
             )}
           </p>
         </div>
-        <p className="text-sm text-gray-400 mt-1">
-  {evaluation === 0 &&
-    "Equal position"}
 
-  {evaluation > 0 &&
-    evaluation < 100 &&
-    "White slightly better"}
-
-  {evaluation >= 100 &&
-    evaluation < 300 &&
-    "White advantage"}
-
-  {evaluation >= 300 &&
-    "White winning"}
-
-  {evaluation < 0 &&
-    evaluation > -100 &&
-    "Black slightly better"}
-
-  {evaluation <= -100 &&
-    evaluation > -300 &&
-    "Black advantage"}
-
-  {evaluation <= -300 &&
-    "Black winning"}
-</p>
-
-        {/* BEST MOVE */}
         <div>
           <p className="text-gray-400">
             Best Move
@@ -88,16 +60,14 @@ const EnginePanel = ({
 
           <p
             className="
-              text-lg
               font-semibold
-              text-white
+              text-lg
             "
           >
-            {bestMove}
+            {bestMove || "--"}
           </p>
         </div>
 
-        {/* DEPTH */}
         <div>
           <p className="text-gray-400">
             Search Depth
@@ -108,7 +78,6 @@ const EnginePanel = ({
           </p>
         </div>
 
-        {/* STATUS */}
         <div>
           <p className="text-gray-400">
             Status
@@ -118,6 +87,7 @@ const EnginePanel = ({
             className={`
               text-lg
               font-semibold
+
               ${
                 thinking
                   ? "text-yellow-400"

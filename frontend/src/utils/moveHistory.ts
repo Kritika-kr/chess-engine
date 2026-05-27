@@ -9,6 +9,12 @@ import {
   CastlingRights,
 } from "@/types/game";
 
+/*
+  =========================
+  CREATE MOVE RECORD PARAMS
+  =========================
+*/
+
 interface CreateMoveRecordParams {
   moveNumber: number;
 
@@ -26,7 +32,13 @@ interface CreateMoveRecordParams {
 
   castlingRightsBefore: CastlingRights;
 
-  enPassantBefore: Position | null;
+  enPassantBefore:
+    | Position
+    | null;
+
+  halfMoveClockBefore?: number;
+
+  fullMoveNumberBefore?: number;
 
   wasCastle?: boolean;
 
@@ -36,6 +48,12 @@ interface CreateMoveRecordParams {
 
   notation?: string;
 }
+
+/*
+  =========================
+  CREATE MOVE RECORD
+  =========================
+*/
 
 export const createMoveRecord = ({
   moveNumber,
@@ -55,6 +73,10 @@ export const createMoveRecord = ({
   castlingRightsBefore,
 
   enPassantBefore,
+
+  halfMoveClockBefore,
+
+  fullMoveNumberBefore,
 
   wasCastle = false,
 
@@ -82,6 +104,10 @@ export const createMoveRecord = ({
     castlingRightsBefore,
 
     enPassantBefore,
+
+    halfMoveClockBefore,
+
+    fullMoveNumberBefore,
 
     wasCastle,
 

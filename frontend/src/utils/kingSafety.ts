@@ -1,6 +1,9 @@
-// src/utils/kingSafety.ts
+import {
+  SquareData,
+  Position,
+  PieceColor,
+} from "@/types/chess";
 
-import { SquareData, Position } from "@/types/chess";
 import { simulateMove } from "./simulateMove";
 import { isKingInCheck } from "./checkDetection";
 
@@ -8,7 +11,7 @@ export const isMoveSafe = (
   board: SquareData[][],
   from: Position,
   to: Position,
-  color: "white" | "black"
+  color: PieceColor
 ): boolean => {
   const simulatedBoard = simulateMove(
   board,
@@ -17,5 +20,9 @@ export const isMoveSafe = (
     to,
   }
 );
-  return !isKingInCheck(simulatedBoard, color);
+
+  return !isKingInCheck(
+    simulatedBoard,
+    color
+  );
 };

@@ -1,22 +1,29 @@
 // src/utils/ai/findBestMove.ts
 
-import { SquareData }
-from "@/types/chess";
+import { SquareData } from "@/types/chess";
 
-import { CastlingRights }
-from "@/types/game";
+import { CastlingRights } from "@/types/game";
 
-import { generateAllMoves }
-from "../generateAllMoves";
+import { generateAllMoves } from "../generateAllMoves";
 
-import { simulateMove }
-from "../simulateMove";
+import { simulateMove } from "../simulateMove";
 
-import { minimax }
-from "./minimax";
+import { minimax } from "./minimax";
 
-import { orderMoves }
-from "./moveOrdering";
+import {
+  orderMoves,
+  EngineMove,
+} from "./moveOrdering";
+
+type FindBestMoveResult = {
+  move: EngineMove | null;
+
+  evaluation: number;
+
+  depth: number;
+
+  nodes: number;
+};
 
 export const findBestMove = (
   board: SquareData[][],
@@ -31,13 +38,29 @@ export const findBestMove = (
     row: number;
     col: number;
   } | null
-) => {
-  let bestMove = null;
+): FindBestMoveResult => {
+
+  /*
+    BEST MOVE
+  */
+
+  let bestMove:
+    EngineMove | null = null;
+
+  /*
+    SCORE TRACKING
+  */
 
   let bestScore =
     aiColor === "black"
       ? -Infinity
       : Infinity;
+
+  /*
+    NODE COUNT
+  */
+
+  let nodes = 0;
 
   /*
     GENERATE MOVES
@@ -56,34 +79,65 @@ export const findBestMove = (
   );
 
   /*
-    SEARCH
+    NO MOVES
+  */
+
+  if (moves.length === 0) {
+    return {
+      move: null,
+
+      evaluation: 0,
+
+      depth,
+
+      nodes,
+    };
+  }
+
+  /*
+    SEARCH MOVES
   */
 
   for (const move of moves) {
-    const simulatedBoard =
-      simulateMove(
-        board,
-        move
-      );
-
-    const score = minimax(
-      simulatedBoard,
-
-      depth - 1,
-
-      aiColor !== "black",
-
-      castlingRights,
-
-      enPassantTarget
-    );
 
     /*
-      MAXIMIZING
+      SIMULATE POSITION
+    */
+
+    const simulatedBoard =
+  simulateMove(board, move);
+    nodes++;
+
+    /*
+      SEARCH POSITION
+
+      black = maximizing
+      white = minimizing
+
+      after AI moves:
+      next side searches
+    */
+
+    const score = minimax(
+  simulatedBoard,
+
+  depth - 1,
+
+  aiColor === "white",
+
+  castlingRights,
+
+  enPassantTarget
+);
+
+    /*
+      BLACK = MAXIMIZING
     */
 
     if (aiColor === "black") {
+
       if (score > bestScore) {
+
         bestScore = score;
 
         bestMove = move;
@@ -91,11 +145,13 @@ export const findBestMove = (
     }
 
     /*
-      MINIMIZING
+      WHITE = MINIMIZING
     */
 
     else {
+
       if (score < bestScore) {
+
         bestScore = score;
 
         bestMove = move;
@@ -103,9 +159,17 @@ export const findBestMove = (
     }
   }
 
+  /*
+    RESULT
+  */
+
   return {
     move: bestMove,
 
-    score: bestScore,
+    evaluation: bestScore,
+
+    depth,
+
+    nodes,
   };
 };

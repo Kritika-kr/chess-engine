@@ -8,8 +8,6 @@ import { CastlingRights } from "../types/game";
 
 import { isSquareUnderAttack } from "./attackMap";
 
-import { cloneBoard } from "./chessHelpers";
-
 /*
   =========================
   KINGSIDE CASTLE VALIDATION
@@ -40,6 +38,21 @@ export const canCastleKingSide = (
 
   const row =
     color === "white" ? 7 : 0;
+
+  if (
+    kingPosition.row !== row ||
+    kingPosition.col !== 4 ||
+    board[row][4].piece?.type !==
+      "king" ||
+    board[row][4].piece?.color !==
+      color ||
+    board[row][7].piece?.type !==
+      "rook" ||
+    board[row][7].piece?.color !==
+      color
+  ) {
+    return false;
+  }
 
   /*
     =========================
@@ -123,6 +136,21 @@ export const canCastleQueenSide = (
 
   const row =
     color === "white" ? 7 : 0;
+
+  if (
+    kingPosition.row !== row ||
+    kingPosition.col !== 4 ||
+    board[row][4].piece?.type !==
+      "king" ||
+    board[row][4].piece?.color !==
+      color ||
+    board[row][0].piece?.type !==
+      "rook" ||
+    board[row][0].piece?.color !==
+      color
+  ) {
+    return false;
+  }
 
   /*
     =========================
@@ -246,7 +274,9 @@ export const performCastle = (
 export const updateCastlingRights = (
   castlingRights: CastlingRights,
   piece: ChessPiece,
-  from: Position
+  from: Position,
+  capturedPiece?: ChessPiece | null,
+  to?: Position
 ): CastlingRights => {
   const updatedRights = {
     ...castlingRights,
@@ -323,6 +353,51 @@ export const updateCastlingRights = (
       if (
         from.row === 0 &&
         from.col === 7
+      ) {
+        updatedRights.blackKingSide =
+          false;
+      }
+    }
+  }
+
+  if (
+    capturedPiece?.type === "rook" &&
+    to
+  ) {
+    if (
+      capturedPiece.color === "white"
+    ) {
+      if (
+        to.row === 7 &&
+        to.col === 0
+      ) {
+        updatedRights.whiteQueenSide =
+          false;
+      }
+
+      if (
+        to.row === 7 &&
+        to.col === 7
+      ) {
+        updatedRights.whiteKingSide =
+          false;
+      }
+    }
+
+    if (
+      capturedPiece.color === "black"
+    ) {
+      if (
+        to.row === 0 &&
+        to.col === 0
+      ) {
+        updatedRights.blackQueenSide =
+          false;
+      }
+
+      if (
+        to.row === 0 &&
+        to.col === 7
       ) {
         updatedRights.blackKingSide =
           false;

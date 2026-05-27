@@ -1,6 +1,7 @@
 "use client";
 
 import { PromotionPiece } from "@/utils/promotion";
+import { getPieceSymbol } from "@/utils/pieceSymbols";
 
 interface PromotionModalProps {
   color: "white" | "black";
@@ -22,18 +23,6 @@ export default function PromotionModal({
   color,
   onSelect,
 }: PromotionModalProps) {
-  /*
-    =========================
-    PIECE IMAGE PATH
-    =========================
-  */
-
-  const getPieceImage = (
-    piece: PromotionPiece
-  ) => {
-    return `/pieces/${color}-${piece}.png`;
-  };
-
   return (
     <div
       className="
@@ -70,15 +59,18 @@ export default function PromotionModal({
                 transition-all
               "
             >
-              <img
-                src={getPieceImage(
-                  piece
-                )}
-                alt={piece}
+              <span
+                aria-label={piece}
                 className="
-                  w-14 h-14
+                  text-5xl
+                  leading-none
                 "
-              />
+              >
+                {getPieceSymbol({
+                  type: piece,
+                  color,
+                })}
+              </span>
             </button>
           )
         )}

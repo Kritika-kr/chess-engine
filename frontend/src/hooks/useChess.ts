@@ -5,10 +5,9 @@
 import {
   useState,
   useEffect,
+  useCallback,
+  useRef,
 } from "react";
-import { boardToFEN } from "@/utils/chess/fen";
-
-import { nativeEngine } from "@/utils/engine/nativeEngine";
 
 import {
   SquareData,
@@ -17,13 +16,16 @@ import {
   ChessPiece,
   GameStatus,
 } from "@/types/chess";
+import { playMoveSound }
+from "@/utils/playMoveSound";
+
+import { findBestMove }
+from "@/utils/ai/findBestMove";
 
 import {
   MoveRecord,
   CastlingRights,
 } from "@/types/game";
-import { playMoveSound }
-from "@/utils/playMoveSound";
 
 import { initialBoard } from "@/data/initialBoard";
 
@@ -55,13 +57,26 @@ import {
 
 import { generateFEN } from "@/utils/fenGenerator";
 
-import { generateMoveNotation } from "@/utils/moveNotation";
+import {
+  generateMoveNotation,
+  positionToNotation,
+} from "@/utils/moveNotation";
 
-import { findBestMove }
-from "@/utils/ai/findBestMove";
+const getInitialFEN = () =>
+  generateFEN({
+    board: cloneBoard(initialBoard),
+    currentTurn: "white",
+    castlingRights: {
+      whiteKingSide: true,
+      whiteQueenSide: true,
+      blackKingSide: true,
+      blackQueenSide: true,
+    },
+    enPassantTarget: null,
+    halfMoveClock: 0,
+    fullMoveNumber: 1,
+  });
 
-import { ENGINE_DEPTH }
-from "@/constants/engine";
 
 export const useChess = () => {
   /*
@@ -102,21 +117,13 @@ export const useChess = () => {
   const [currentTurn, setCurrentTurn] =
     useState<PieceColor>("white");
 
-     useEffect(() => {
-  nativeEngine?.setBestMoveCallback(
-    (move) => {
-      setBestMove(move);
-    }
-  );
-}, []);
-
-
   /*
     =========================
     GAME STATUS
     =========================
   */
-
+const [isBoardFlipped, setIsBoardFlipped] =
+  useState(false);
   const [gameStatus, setGameStatus] =
     useState<GameStatus>("ongoing");
 
@@ -156,6 +163,7 @@ export const useChess = () => {
     =========================
   */
 
+
   const [castlingRights, setCastlingRights] =
     useState<CastlingRights>({
       whiteKingSide: true,
@@ -163,6 +171,51 @@ export const useChess = () => {
       blackKingSide: true,
       blackQueenSide: true,
     });
+
+    /*
+  ENGINE
+*/
+
+const [engineEnabled,
+  setEngineEnabled] =
+  useState(true);
+
+const [engineThinking,
+  setEngineThinking] =
+  useState(false);
+
+const [engineDepth,
+  setEngineDepth] =
+  useState(2);
+
+const [engineEvaluation,
+  setEngineEvaluation] =
+  useState(0);
+
+const [bestMoveText,
+  setBestMoveText] =
+  useState("");
+
+const [searchedNodes,
+  setSearchedNodes] =
+  useState(0);
+
+/*
+  AI SIDE
+*/
+
+const [aiColor,
+  setAiColor] =
+  useState<"white" | "black">(
+    "black"
+  );
+
+const [autoEngineSuppressed,
+  setAutoEngineSuppressed] =
+  useState(false);
+
+const engineJobIdRef =
+  useRef(0);
 
   /*
     =========================
@@ -215,7 +268,110 @@ export const useChess = () => {
   */
 
   const [currentFEN, setCurrentFEN] =
-    useState<string>("");
+    useState<string>(getInitialFEN);
+
+  const isGameStarted =
+    moveHistory.length > 0;
+
+  const isAiTurn =
+    engineEnabled &&
+    currentTurn === aiColor;
+
+  const cancelPendingEngineJob =
+    useCallback(() => {
+      engineJobIdRef.current += 1;
+      setEngineThinking(false);
+    }, []);
+
+  const clearEngineAnalysis =
+    useCallback(() => {
+      setEngineEvaluation(0);
+      setBestMoveText("");
+      setSearchedNodes(0);
+    }, []);
+
+  const formatEngineMove = useCallback((
+    move: {
+      from: Position;
+      to: Position;
+      notation?: string;
+    }
+  ) => {
+    return (
+      move.notation ??
+      `${positionToNotation(
+        move.from
+      )}-${positionToNotation(move.to)}`
+    );
+  }, []);
+
+  const setEngineEnabledCommand =
+    useCallback(
+      (enabled: boolean) => {
+        if (isGameStarted) {
+          return;
+        }
+
+        cancelPendingEngineJob();
+        clearEngineAnalysis();
+        setAutoEngineSuppressed(false);
+        setEngineEnabled(enabled);
+      },
+      [
+        cancelPendingEngineJob,
+        clearEngineAnalysis,
+        isGameStarted,
+      ]
+    );
+
+  const setEngineDepthCommand =
+    useCallback(
+      (depth: number) => {
+        if (isGameStarted) {
+          return;
+        }
+
+        cancelPendingEngineJob();
+        clearEngineAnalysis();
+        setAutoEngineSuppressed(false);
+        setEngineDepth(depth);
+      },
+      [
+        cancelPendingEngineJob,
+        clearEngineAnalysis,
+        isGameStarted,
+      ]
+    );
+
+  const setAiColorCommand =
+    useCallback(
+      (color: "white" | "black") => {
+        if (isGameStarted) {
+          return;
+        }
+
+        cancelPendingEngineJob();
+        clearEngineAnalysis();
+        setAutoEngineSuppressed(false);
+        setAiColor(color);
+      },
+      [
+        cancelPendingEngineJob,
+        clearEngineAnalysis,
+        isGameStarted,
+      ]
+    );
+
+  const toggleBoardFlipped =
+    useCallback(() => {
+      if (isGameStarted) {
+        return;
+      }
+
+      setIsBoardFlipped(
+        (flipped) => !flipped
+      );
+    }, [isGameStarted]);
 
   /*
     =========================
@@ -223,24 +379,6 @@ export const useChess = () => {
     =========================
   */
 
-  const [aiEnabled, setAiEnabled] =
-    useState(true);
-
-  const [aiThinking, setAiThinking] =
-    useState(false);
-    const [bestMove, setBestMove] =
-  useState("--");
-
-  const [difficulty, setDifficulty] =
-    useState<
-      "easy" | "medium" | "hard"
-    >("medium");
-
-  const [engineEval, setEngineEval] =
-    useState(0);
-
-  const [bestMoveText, setBestMoveText] =
-    useState("");
 
   /*
     =========================
@@ -248,11 +386,11 @@ export const useChess = () => {
     =========================
   */
 
-  const clearSelection = () => {
+  const clearSelection = useCallback(() => {
     setSelectedSquare(null);
 
     setPossibleMoves([]);
-  };
+  }, []);
 
   /*
     =========================
@@ -261,8 +399,6 @@ export const useChess = () => {
   */
 
   const selectPiece = (
-    
-    
     position: Position
   ) => {
     const clickedSquare =
@@ -278,7 +414,6 @@ export const useChess = () => {
     ) {
       return;
     }
-    playMoveSound("select");
 
     const legalMoves =
       generateLegalMoves(
@@ -292,7 +427,6 @@ export const useChess = () => {
     setSelectedSquare(position);
 
     setPossibleMoves(legalMoves);
-    
   };
 
   /*
@@ -317,6 +451,78 @@ export const useChess = () => {
       promoteTo
     );
 
+    const nextGameStatus =
+      evaluateGameStatus(
+        newBoard,
+        currentTurn,
+        castlingRights,
+        enPassantTarget
+      );
+
+    const fen = generateFEN({
+      board: newBoard,
+      currentTurn,
+      castlingRights,
+      enPassantTarget,
+      halfMoveClock,
+      fullMoveNumber,
+    });
+
+    const promotionSymbol: Record<
+      PromotionPiece,
+      string
+    > = {
+      queen: "Q",
+      rook: "R",
+      bishop: "B",
+      knight: "N",
+    };
+
+    setMoveHistory((prev) => {
+      const lastMove =
+        prev[prev.length - 1];
+
+      if (!lastMove) {
+        return prev;
+      }
+
+      const nextHistory =
+        prev.slice(0, -1);
+
+      return [
+        ...nextHistory,
+        {
+          ...lastMove,
+          boardAfter:
+            cloneBoard(newBoard),
+          notation:
+            lastMove.notation?.replace(
+              /=Q/,
+              `=${promotionSymbol[promoteTo]}`
+            ) ?? "",
+        },
+      ];
+    });
+
+    setLastMove((prev) =>
+      prev
+        ? {
+            ...prev,
+            boardAfter:
+              cloneBoard(newBoard),
+            notation:
+              prev.notation?.replace(
+                /=Q/,
+                `=${promotionSymbol[promoteTo]}`
+              ) ?? "",
+          }
+        : prev
+    );
+
+    setGameStatus(nextGameStatus);
+
+    setCurrentFEN(fen);
+
     setBoard(newBoard);
 
     setPromotionSquare(null);
@@ -330,7 +536,7 @@ export const useChess = () => {
     =========================
   */
 
-  const executeMove = (
+  const executeMove = useCallback((
     from: Position,
     to: Position
   ) => {
@@ -344,15 +550,34 @@ export const useChess = () => {
       return;
     }
 
-    const capturedPiece =
+    let capturedPiece =
       newBoard[to.row][to.col].piece;
+
+    const isEnPassantCapture =
+      movingPiece.type === "pawn" &&
+      enPassantTarget &&
+      to.row === enPassantTarget.row &&
+      to.col === enPassantTarget.col &&
+      !capturedPiece &&
+      from.col !== to.col;
+
+    if (isEnPassantCapture) {
+      const capturedPawnRow =
+        movingPiece.color === "white"
+          ? to.row + 1
+          : to.row - 1;
+
+      capturedPiece =
+        newBoard[capturedPawnRow][
+          to.col
+        ].piece;
+    }
 
     const previousBoard =
       cloneBoard(board);
 
     const previousCastlingRights = {
       ...castlingRights,
-      
     };
 
     const previousEnPassant =
@@ -363,9 +588,6 @@ export const useChess = () => {
     let wasEnPassant = false;
 
     let wasPromotion = false;
-    
-    
-
     /*
       CASTLING
     */
@@ -426,7 +648,7 @@ export const useChess = () => {
 
       if (
         movingPiece.color ===
-        "black"
+        aiColor
       ) {
         promotePawn(
           newBoard,
@@ -450,7 +672,9 @@ export const useChess = () => {
       updateCastlingRights(
         castlingRights,
         movingPiece,
-        from
+        from,
+        capturedPiece,
+        to
       );
 
     setCastlingRights(
@@ -513,6 +737,7 @@ export const useChess = () => {
       );
 
     setGameStatus(nextGameStatus);
+
     if (
   nextGameStatus ===
   "checkmate"
@@ -522,12 +747,13 @@ export const useChess = () => {
   );
 }
 
-else if (
+/*else if (
   nextGameStatus ===
   "check"
 ) {
-  playMoveSound("check");
+  playMoveSound("checkmate");
 }
+  */
 
 else if (capturedPiece) {
   playMoveSound(
@@ -538,7 +764,6 @@ else if (capturedPiece) {
 else {
   playMoveSound("move");
 }
-
     /*
       CHECK HIGHLIGHT
     */
@@ -580,7 +805,6 @@ else {
 
     const notation =
       generateMoveNotation({
-        board,
         from,
         to,
         piece: movingPiece,
@@ -621,6 +845,12 @@ else {
 
         enPassantBefore:
           previousEnPassant,
+
+        halfMoveClockBefore:
+          halfMoveClock,
+
+        fullMoveNumberBefore:
+          fullMoveNumber,
 
         wasCastle,
 
@@ -700,97 +930,21 @@ else {
 
     setCurrentTurn(nextTurn);
 
-setBoard(newBoard);
+    setBoard(newBoard);
 
-const currentFEN = boardToFEN(
-  newBoard,
-  nextTurn
-);
-
-console.log(
-  "TS FEN:",
-  currentFEN
-);
-
-nativeEngine?.loadFEN(
-  currentFEN
-);
-
-nativeEngine?.exportFEN();
-
-nativeEngine?.findBestMove();
-
-clearSelection();
-  };
-
-  /*
-    =========================
-    AI MOVE
-    =========================
-  */
-  useEffect(() => {
-    if (!aiEnabled) {
-      return;
-    }
-
-    if (currentTurn !== "black") {
-      return;
-    }
-
-    if (
-      gameStatus === "checkmate" ||
-      gameStatus === "stalemate"
-    ) {
-      return;
-    }
-
-    if (aiThinking) {
-      return;
-    }
-
-    setAiThinking(true);
-
-    const timer = setTimeout(() => {
-      const depth =
-        ENGINE_DEPTH[difficulty];
-
-      const result = findBestMove(
-  board,
-
-  "black",
-
-  depth,
-
-  castlingRights,
-
-  enPassantTarget
-);
-
-      if (result.move) {
-        executeMove(
-          result.move.from,
-          result.move.to
-        );
-
-        setEngineEval(
-          result.score
-        );
-
-        setBestMoveText(
-          result.move.notation ||
-            ""
-        );
-      }
-
-      setAiThinking(false);
-    }, 400);
-
-    return () => clearTimeout(timer);
+    clearSelection();
   }, [
-    aiEnabled,
+    aiColor,
+    board,
+    capturedBlack,
+    capturedWhite,
+    castlingRights,
+    clearSelection,
     currentTurn,
-    difficulty,
-    gameStatus,
+    enPassantTarget,
+    fullMoveNumber,
+    halfMoveClock,
+    moveHistory.length,
   ]);
 
   /*
@@ -800,11 +954,17 @@ clearSelection();
   */
 
   const handleSquareClick = (
+    
     position: Position
   ) => {
     /*
       GAME OVER
     */
+   if (
+     engineThinking ||
+     promotionColor ||
+     isAiTurn
+   ) return;
 
     if (
       gameStatus === "checkmate" ||
@@ -817,7 +977,7 @@ clearSelection();
       AI LOCK
     */
 
-    if (aiThinking) {
+    if (engineThinking) {
       return;
     }
 
@@ -871,7 +1031,8 @@ clearSelection();
         clickedSquare.piece &&
         clickedSquare.piece
           .color === currentTurn
-      ) {
+      )
+       {
         selectPiece(position);
 
         return;
@@ -890,27 +1051,10 @@ clearSelection();
       selectedSquare,
       position
     );
+
+    setAutoEngineSuppressed(false);
   };
 
-  const resetGame = () => {
-  setBoard(initialBoard);
-
-  setCurrentTurn("white");
-
-  setMoveHistory([]);
-
-  setCapturedWhite([]);
-
-  setCapturedBlack([]);
-
-  setSelectedSquare(null);
-
-  setGameStatus("ongoing");
-
-  setBestMove("--");
-
-  setEngineEval(0);
-};
   /*
     =========================
     UNDO
@@ -922,24 +1066,30 @@ clearSelection();
       return;
     }
 
+    cancelPendingEngineJob();
+
     /*
       HUMAN VS AI:
       UNDO BOTH MOVES
     */
 
     const movesToUndo =
-      aiEnabled ? 2 : 1;
+      engineEnabled ? 2 : 1;
 
-    const targetIndex =
+    const targetIndex = Math.max(
       moveHistory.length -
-      movesToUndo;
-
-    if (targetIndex < 0) {
-      return;
-    }
+      movesToUndo,
+      0
+    );
 
     const targetMove =
       moveHistory[targetIndex];
+
+    setAutoEngineSuppressed(
+      targetIndex === 0
+    );
+
+    clearEngineAnalysis();
 
     setBoard(
       cloneBoard(
@@ -961,8 +1111,54 @@ clearSelection();
       targetMove.enPassantBefore
     );
 
+    setHalfMoveClock(
+      targetMove.halfMoveClockBefore ??
+        0
+    );
+
+    setFullMoveNumber(
+      targetMove.fullMoveNumberBefore ??
+        1
+    );
+
     setMoveHistory((prev) =>
       prev.slice(0, targetIndex)
+    );
+
+    const remainingHistory =
+      moveHistory.slice(0, targetIndex);
+
+    const nextCapturedWhite:
+      ChessPiece[] = [];
+
+    const nextCapturedBlack:
+      ChessPiece[] = [];
+
+    for (const move of remainingHistory) {
+      if (!move.capturedPiece) {
+        continue;
+      }
+
+      if (
+        move.capturedPiece.color ===
+        "white"
+      ) {
+        nextCapturedWhite.push(
+          move.capturedPiece
+        );
+      } else {
+        nextCapturedBlack.push(
+          move.capturedPiece
+        );
+      }
+    }
+
+    setCapturedWhite(
+      nextCapturedWhite
+    );
+
+    setCapturedBlack(
+      nextCapturedBlack
     );
 
     setLastMove(
@@ -973,7 +1169,77 @@ clearSelection();
         : null
     );
 
+    const restoredBoard =
+      cloneBoard(
+        targetMove.boardBefore
+      );
+
+    const restoredTurn =
+      targetIndex % 2 === 0
+        ? "white"
+        : "black";
+
+    const restoredStatus =
+      evaluateGameStatus(
+        restoredBoard,
+        restoredTurn,
+        targetMove.castlingRightsBefore,
+        targetMove.enPassantBefore
+      );
+
+    setGameStatus(restoredStatus);
+
+    setCurrentFEN(
+      generateFEN({
+        board: restoredBoard,
+        currentTurn:
+          restoredTurn,
+        castlingRights:
+          targetMove.castlingRightsBefore,
+        enPassantTarget:
+          targetMove.enPassantBefore,
+        halfMoveClock:
+          targetMove.halfMoveClockBefore ??
+          0,
+        fullMoveNumber:
+          targetMove.fullMoveNumberBefore ??
+          1,
+      })
+    );
+
     clearSelection();
+  };
+
+  const resetGame = () => {
+    cancelPendingEngineJob();
+
+    const startingBoard =
+      cloneBoard(initialBoard);
+
+    setBoard(startingBoard);
+    setSelectedSquare(null);
+    setPossibleMoves([]);
+    setCurrentTurn("white");
+    setGameStatus("ongoing");
+    setMoveHistory([]);
+    setLastMove(null);
+    setCapturedWhite([]);
+    setCapturedBlack([]);
+    setCastlingRights({
+      whiteKingSide: true,
+      whiteQueenSide: true,
+      blackKingSide: true,
+      blackQueenSide: true,
+    });
+    setEnPassantTarget(null);
+    setPromotionSquare(null);
+    setPromotionColor(null);
+    setCheckedKingPosition(null);
+    setHalfMoveClock(0);
+    setFullMoveNumber(1);
+    setCurrentFEN(getInitialFEN());
+    setAutoEngineSuppressed(true);
+    clearEngineAnalysis();
   };
 
   /*
@@ -981,7 +1247,130 @@ clearSelection();
     RETURN API
     =========================
   */
+/*
+  =========================
+  AUTO ENGINE MOVE
+  =========================
+*/
 
+useEffect(() => {
+
+  if (
+    !engineEnabled ||
+    engineThinking ||
+    autoEngineSuppressed ||
+    promotionColor ||
+    currentTurn !== aiColor ||
+    gameStatus === "checkmate" ||
+    gameStatus === "stalemate"
+  ) {
+    return;
+  }
+
+  /*
+    AI TURN
+  */
+
+  const engineJobId =
+    engineJobIdRef.current + 1;
+
+  engineJobIdRef.current =
+    engineJobId;
+
+  const timer = setTimeout(() => {
+    if (
+      engineJobId !==
+      engineJobIdRef.current ||
+      !engineEnabled ||
+      autoEngineSuppressed ||
+      promotionColor ||
+      currentTurn !== aiColor ||
+      (
+        [
+          "checkmate",
+          "stalemate",
+        ] as GameStatus[]
+      ).includes(gameStatus)
+    ) {
+      return;
+    }
+
+    setEngineThinking(true);
+
+    const result =
+      findBestMove(
+        board,
+
+        aiColor,
+
+        engineDepth,
+
+        castlingRights,
+
+        enPassantTarget
+      );
+
+    if (
+      engineJobId !==
+      engineJobIdRef.current
+    ) {
+      setEngineThinking(false);
+      return;
+    }
+
+    if (result.move) {
+      executeMove(
+        result.move.from,
+        result.move.to
+      );
+
+      setEngineEvaluation(
+        result.evaluation
+      );
+
+      setBestMoveText(
+        formatEngineMove(
+          result.move
+        )
+      );
+
+      setSearchedNodes(
+        result.nodes
+      );
+    } else {
+      clearEngineAnalysis();
+    }
+
+    setEngineThinking(false);
+  }, 400);
+
+  return () => {
+    clearTimeout(timer);
+
+    if (
+      engineJobIdRef.current ===
+      engineJobId
+    ) {
+      engineJobIdRef.current += 1;
+    }
+  };
+
+}, [
+  currentTurn,
+  aiColor,
+  engineEnabled,
+  engineThinking,
+  autoEngineSuppressed,
+  engineDepth,
+  gameStatus,
+  promotionColor,
+  board,
+  castlingRights,
+  enPassantTarget,
+  executeMove,
+  formatEngineMove,
+  clearEngineAnalysis,
+]);
   return {
     board,
 
@@ -1016,27 +1405,38 @@ clearSelection();
     halfMoveClock,
 
     fullMoveNumber,
-    
+
+    isGameStarted,
+
+    isAiTurn,
+
+    setEngineEnabled:
+      setEngineEnabledCommand,
+
     resetGame,
 
-    aiEnabled,
-
-    setAiEnabled,
-
-    aiThinking,
-
-    difficulty,
-
-    setDifficulty,
-
-    engineEval,
+    engineDepth,
+handleSquareClick,
+    setEngineDepth:
+      setEngineDepthCommand,
 
     bestMoveText,
-    bestMove,
-
-    handleSquareClick,
 
     handlePromotion,
+    isBoardFlipped,
+toggleBoardFlipped,
+engineThinking,
+
+engineEvaluation,
+aiColor,
+setAiColor:
+  setAiColorCommand,
+
+
+
+searchedNodes,
+
+engineEnabled,
 
     undoMove,
   };

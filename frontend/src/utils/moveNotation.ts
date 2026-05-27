@@ -1,5 +1,4 @@
 import {
-  SquareData,
   Position,
   ChessPiece,
 } from "@/types/chess";
@@ -60,7 +59,6 @@ export const positionToNotation = (
 */
 
 export const generateMoveNotation = ({
-  board,
   from,
   to,
   piece,
@@ -70,8 +68,6 @@ export const generateMoveNotation = ({
   wasPromotion,
   gameStatus,
 }: {
-  board: SquareData[][];
-
   from: Position;
 
   to: Position;

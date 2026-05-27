@@ -68,6 +68,9 @@ export const alphaBeta = (
       enPassantTarget
     )
   );
+  if (moves.length === 0) {
+  return evaluateBoard(board);
+}
 
   /*
     MAXIMIZING
@@ -78,27 +81,24 @@ export const alphaBeta = (
 
     for (const move of moves) {
       const simulatedBoard =
-        simulateMove(
-          board,
-          move
-        );
+  simulateMove(board, move);
 
       const evaluation =
-        alphaBeta(
-          simulatedBoard,
+  alphaBeta(
+    simulatedBoard,
 
-          depth - 1,
+    depth - 1,
 
-          alpha,
+    alpha,
 
-          beta,
+    beta,
 
-          false,
+    false,
 
-          castlingRights,
+    castlingRights,
 
-          enPassantTarget
-        );
+    enPassantTarget
+  );
 
       maxEval = Math.max(
         maxEval,
@@ -131,27 +131,24 @@ export const alphaBeta = (
 
     for (const move of moves) {
       const simulatedBoard =
-        simulateMove(
-          board,
-          move
-        );
+  simulateMove(board, move);
 
       const evaluation =
         alphaBeta(
-          simulatedBoard,
+    simulatedBoard,
 
-          depth - 1,
+    depth - 1,
 
-          alpha,
+    alpha,
 
-          beta,
+    beta,
 
-          true,
+    true,
 
-          castlingRights,
+    castlingRights,
 
-          enPassantTarget
-        );
+    enPassantTarget
+  );
 
       minEval = Math.min(
         minEval,

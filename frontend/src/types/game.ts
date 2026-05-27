@@ -4,6 +4,12 @@ import {
   SquareData,
 } from "./chess";
 
+/*
+  =========================
+  CASTLING RIGHTS
+  =========================
+*/
+
 export interface CastlingRights {
   whiteKingSide: boolean;
 
@@ -13,6 +19,12 @@ export interface CastlingRights {
 
   blackQueenSide: boolean;
 }
+
+/*
+  =========================
+  MOVE RECORD
+  =========================
+*/
 
 export interface MoveRecord {
   /*
@@ -64,6 +76,10 @@ export interface MoveRecord {
   enPassantBefore:
     | Position
     | null;
+
+  halfMoveClockBefore?: number;
+
+  fullMoveNumberBefore?: number;
 
   /*
     =========================
