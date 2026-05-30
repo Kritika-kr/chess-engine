@@ -43,11 +43,7 @@ const Square = ({
 
   onClick,
 }: SquareProps) => {
-  /*
-    =========================
-    BASE COLORS
-    =========================
-  */
+ 
 
   const isDark =
     (row + col) % 2 === 1;
@@ -57,22 +53,13 @@ const Square = ({
       ? "bg-[#769656]"
       : "bg-[#eeeed2]";
 
-  /*
-    =========================
-    SELECTED SQUARE
-    =========================
-  */
+
 
   if (isSelected) {
     backgroundColor =
       "bg-yellow-500";
   }
 
-  /*
-    =========================
-    LAST MOVE
-    =========================
-  */
 
   if (
     isLastMoveFrom ||
@@ -82,11 +69,7 @@ const Square = ({
       "bg-yellow-300";
   }
 
-  /*
-    =========================
-    CHECKED KING
-    =========================
-  */
+ 
 
   if (isCheckedKing) {
     backgroundColor =

@@ -9,11 +9,6 @@ interface MoveHistoryProps {
 const MoveHistory = ({
   moves,
 }: MoveHistoryProps) => {
-  /*
-    =========================
-    GROUP MOVE PAIRS
-    =========================
-  */
 
   const movePairs = [];
 
