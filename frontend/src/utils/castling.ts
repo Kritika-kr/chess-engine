@@ -311,9 +311,7 @@ export const updateCastlingRights = (
   */
 
   if (piece.type === "rook") {
-    /*
-      WHITE ROOKS
-    */
+    
 
     if (
       piece.color === "white"
