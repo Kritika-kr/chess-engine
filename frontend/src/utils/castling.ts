@@ -329,9 +329,7 @@ export const updateCastlingRights = (
       }
     }
 
-    /*
-      BLACK ROOKS
-    */
+    
 
     if (
       piece.color === "black"
