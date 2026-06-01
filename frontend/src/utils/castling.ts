@@ -304,11 +304,7 @@ export const updateCastlingRights = (
     }
   }
 
-  /*
-    =========================
-    ROOK MOVED
-    =========================
-  */
+  
 
   if (piece.type === "rook") {
     
