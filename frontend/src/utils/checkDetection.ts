@@ -54,21 +54,13 @@ export const findKingPosition = (
   return null;
 };
 
-/*
-  =========================
-  CHECK DETECTION
-  =========================
-*/
+ 
 
 export const isKingInCheck = (
   board: SquareData[][],
   color: PieceColor
 ): boolean => {
-  /*
-    =========================
-    FIND KING
-    =========================
-  */
+  
 
   const kingPosition =
     findKingPosition(
@@ -80,11 +72,7 @@ export const isKingInCheck = (
     return false;
   }
 
-  /*
-    =========================
-    ATTACK VALIDATION
-    =========================
-  */
+  
 
   return isSquareUnderAttack(
     board,
